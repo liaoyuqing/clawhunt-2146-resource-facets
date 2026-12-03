@@ -1,0 +1,154 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/mini/resources/facets",
+    "params": {
+      "category": "venue",
+      "street": "ST-01"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "X-Facet-Cache": "miss",
+    "X-Facet-Key": "c5f1e37d2842cb39"
+  },
+  "facets": {
+    "types": [
+      {
+        "code": "supply",
+        "name": "供给",
+        "count": 1
+      },
+      {
+        "code": "demand",
+        "name": "需求",
+        "count": 1
+      }
+    ],
+    "categories": [
+      {
+        "code": "venue",
+        "name": "场地空间",
+        "count": 2
+      },
+      {
+        "code": "service",
+        "name": "企业服务",
+        "count": 1
+      },
+      {
+        "code": "capital",
+        "name": "资本对接",
+        "count": 0
+      },
+      {
+        "code": "talent",
+        "name": "人才服务",
+        "count": 0
+      },
+      {
+        "code": "policy",
+        "name": "政策申报",
+        "count": 0
+      },
+      {
+        "code": "tech",
+        "name": "技术合作",
+        "count": 0
+      },
+      {
+        "code": "channel",
+        "name": "渠道商机",
+        "count": 0
+      },
+      {
+        "code": "other",
+        "name": "其他资源",
+        "count": 1
+      }
+    ],
+    "industry_tags": [
+      {
+        "code": "TAG-01",
+        "name": "空间运营",
+        "count": 2
+      },
+      {
+        "code": "TAG-02",
+        "name": "商务服务",
+        "count": 1
+      }
+    ],
+    "streets": [
+      {
+        "code": "ST-01",
+        "name": "青松街",
+        "count": 2,
+        "district": "东城区"
+      },
+      {
+        "code": "ST-02",
+        "name": "滨河路",
+        "count": 1,
+        "district": "西城区"
+      },
+      {
+        "code": "ST-06",
+        "name": "白桦街",
+        "count": 1,
+        "district": "经开区"
+      }
+    ],
+    "total": 2
+  },
+  "list": {
+    "request": {
+      "path": "/api/mini/resources",
+      "params": {
+        "category": "venue",
+        "street": "ST-01",
+        "page": 1,
+        "page_size": 3
+      }
+    },
+    "status": 200,
+    "body": {
+      "total": 2,
+      "page": 1,
+      "page_size": 3,
+      "items": [
+        {
+          "id": "da1027eb-4897-50b6-a879-02b263a91ce7",
+          "title": "共享办公 青松中心 工位",
+          "type": "supply",
+          "category": "venue",
+          "industry_tags": [
+            "TAG-01",
+            "TAG-02"
+          ],
+          "street": {
+            "code": "ST-01",
+            "name": "青松街",
+            "district": "东城区"
+          },
+          "published_at": "2026-12-02T12:00:00"
+        },
+        {
+          "id": "6d6bf78c-cf79-5b2e-a524-57e992610f96",
+          "title": "共享办公 青松中心 整层求租",
+          "type": "demand",
+          "category": "venue",
+          "industry_tags": [
+            "TAG-01"
+          ],
+          "street": {
+            "code": "ST-01",
+            "name": "青松街",
+            "district": "东城区"
+          },
+          "published_at": "2026-12-01T12:00:00"
+        }
+      ]
+    }
+  }
+}
