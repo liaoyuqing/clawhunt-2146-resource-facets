@@ -1,5 +1,7 @@
 """Write one real facet response and one list response to docs/checks/api-sample.json.
 
+Runs against a real PostgreSQL 16 and a real Redis server.
+
 Usage: python scripts/sample_response.py
 """
 
@@ -7,53 +9,27 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-
-from app.cache import FacetCache, InMemoryRedis
-from app.config import Settings
-from app.main import create_app
-from app.models import Base
-from tests.seed_data import seed_canonical
-
-NOW = datetime(2026, 12, 3, 12, 0, 0)
+from scripts.harness import build_env, server_versions
 
 
 def main() -> int:
-    engine = create_engine(
-        "sqlite+pysqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-        future=True,
-    )
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(bind=engine, expire_on_commit=False, autoflush=False, future=True)
-    with Session() as session:
-        seed_canonical(session, NOW)
-        session.commit()
-
-    app = create_app(
-        settings=Settings(),
-        session_factory=Session,
-        cache=FacetCache(InMemoryRedis(), ttl_seconds=600),
-        now_provider=lambda: NOW,
-    )
-    client = TestClient(app)
+    env = build_env(token=None)
     params = {"category": "venue", "street": "ST-01"}
 
-    facets = client.get("/api/mini/resources/facets", params=params)
-    listing = client.get("/api/mini/resources", params={**params, "page": 1, "page_size": 3})
+    facets = env.facets(**params)
+    listing = env.resources(**params, page=1, page_size=3)
 
     payload = {
+        "environment": {
+            "postgresql": server_versions(env.engine, env.redis)[0],
+            "redis": server_versions(env.engine, env.redis)[1],
+        },
         "request": {"method": "GET", "path": "/api/mini/resources/facets", "params": params},
         "status": facets.status_code,
         "headers": {

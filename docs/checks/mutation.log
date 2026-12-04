@@ -1,8 +1,8 @@
 AC | mutation | expected | observed | first failing test | suite result
-AC1 | own_filter_applied | red | red | tests/test_facets_contract.py::test_zero_count_options_are_still_returned | 13 failed, 54 passed, 1 warning in 6.23s
-AC1 | industry_filter_applied_to_itself | red | red | tests/test_facets_self_exclusion.py::test_industry_group_ignores_selected_industry | 2 failed, 65 passed, 1 warning in 6.04s
-AC2 | event_does_not_invalidate | red | red | tests/test_events.py::test_event_without_resource_id_is_accepted | 9 failed, 58 passed, 1 warning in 5.53s
-AC2 | cache_key_ignores_parameters | red | red | tests/test_facets_cache.py::test_cache_key_covers_every_filter_parameter | 14 failed, 53 passed, 1 warning in 4.73s
-AC3 | total_uses_a_group_scope | red | red | tests/test_facets_self_exclusion.py::test_category_group_ignores_its_own_filter[venue] | 15 failed, 52 passed, 1 warning in 4.95s
-AC3 | keyword_not_escaped | red | red | tests/test_list_api.py::test_keyword_is_escaped | 1 failed, 66 passed, 1 warning in 6.34s
+AC1 | own_filter_applied | red | red | tests/test_facets_contract.py::test_zero_count_options_are_still_returned | 13 failed, 54 passed, 1 warning in 16.82s
+AC1 | industry_filter_applied_to_itself | red | red | tests/test_facets_self_exclusion.py::test_industry_group_ignores_selected_industry | 2 failed, 65 passed, 1 warning in 19.67s
+AC2 | event_does_not_invalidate | red | red | tests/test_events.py::test_event_without_resource_id_is_accepted | 9 failed, 58 passed, 1 warning in 21.94s
+AC2 | cache_key_ignores_parameters | red | red | tests/test_facets_cache.py::test_cache_key_covers_every_filter_parameter | 14 failed, 53 passed, 1 warning in 20.15s
+AC3 | total_uses_a_group_scope | red | red | tests/test_facets_self_exclusion.py::test_category_group_ignores_its_own_filter[venue] | 15 failed, 52 passed, 1 warning in 23.74s
+AC3 | keyword_not_escaped | red | red | tests/test_list_api.py::test_keyword_is_escaped | 1 failed, 66 passed, 1 warning in 16.46s
 uncaught_mutations=0

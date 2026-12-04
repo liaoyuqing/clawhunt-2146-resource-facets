@@ -1,0 +1,6 @@
+server | postgresql=16.2
+industry_tags_observed | [(2, 'TAG-A'), (2, 'TAG-B'), (1, 'TAG-C')]
+industry_tags_expected | [(2, 'TAG-A'), (2, 'TAG-B'), (1, 'TAG-C')]
+streets_observed | [(2, 'ST-A1'), (1, 'ST-B2'), (1, 'ST-C3')]
+streets_expected | [(2, 'ST-A1'), (1, 'ST-B2'), (1, 'ST-C3')]
+result | tie_break_by_code_ascending=PASS

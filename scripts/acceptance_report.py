@@ -2,6 +2,9 @@
 
 Fixed fields per line: AC | item | expected | measured | result | evidence.
 
+Runs against a real PostgreSQL 16 (schema built by the Alembic chain) and a
+real Redis server, exactly like the pytest suite.
+
 Usage: python scripts/acceptance_report.py
 Exit code 0 means every measured value equals the expected value.
 """
@@ -9,27 +12,19 @@ Exit code 0 means every measured value equals the expected value.
 from __future__ import annotations
 
 import sys
-from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, update
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import update
 
 from app import models
-from app.cache import FacetCache, InMemoryRedis
-from app.config import Settings
-from app.main import create_app
-from app.models import Base
+from scripts.harness import CACHE_NAMESPACE, NOW, build_env, server_versions
 from tests import oracle
-from tests.seed_data import AUTHOR, ORG_ID, SITE_A, resource_id, seed_canonical
+from tests.seed_data import SITE_A, resource_id
 
-NOW = datetime(2026, 12, 3, 12, 0, 0)
 FAILURES = 0
 
 
@@ -45,33 +40,9 @@ def report(ac: str, item: str, expected, measured, evidence: str) -> None:
 
 
 def main() -> int:
-    engine = create_engine(
-        "sqlite+pysqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-        future=True,
-    )
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(bind=engine, expire_on_commit=False, autoflush=False, future=True)
-    with Session() as session:
-        seed_canonical(session, NOW)
-        session.commit()
-
-    redis = InMemoryRedis()
-    cache = FacetCache(redis, ttl_seconds=600)
-    app = create_app(
-        settings=Settings(),
-        session_factory=Session,
-        cache=cache,
-        now_provider=lambda: NOW,
-    )
-    client = TestClient(app)
-
-    def facets(**params):
-        return client.get("/api/mini/resources/facets", params=params or None)
-
-    def listing(**params):
-        return client.get("/api/mini/resources", params=params or None)
+    env = build_env()
+    facets = env.facets
+    listing = env.resources
 
     base = facets().json()
     picked = facets(category="venue").json()
@@ -85,7 +56,7 @@ def main() -> int:
         "tests/test_facets_self_exclusion.py::test_category_group_ignores_its_own_filter",
     )
 
-    with Session() as session:
+    with env.session() as session:
         expected_industry = dict(oracle.industry_counts(session, NOW, categories=("venue",)))
         naive_categories = oracle.group_counts(
             session, NOW, "category_code", categories=("venue",)
@@ -116,6 +87,9 @@ def main() -> int:
     )
 
     first = facets(category="venue", type="supply")
+    key_after_first = sorted(env.cache_keys())[0]
+    ttl_after_first = env.redis.ttl(key_after_first)
+    selections_before_second = env.cache.hits
     second = facets(category="venue", type="supply")
     report(
         "AC2",
@@ -126,6 +100,20 @@ def main() -> int:
     )
     report(
         "AC2",
+        "cache_key_name",
+        f"{CACHE_NAMESPACE}:e0:<sha256>",
+        key_after_first.rsplit(":", 1)[0] + ":<sha256>",
+        "docs/checks/09-redis-cache.log",
+    )
+    report(
+        "AC2",
+        "cache_ttl_seconds_after_first_request",
+        600,
+        ttl_after_first,
+        "docs/checks/09-redis-cache.log",
+    )
+    report(
+        "AC2",
         "second_request_cache_state",
         "hit",
         second.headers["X-Facet-Cache"],
@@ -133,53 +121,10 @@ def main() -> int:
     )
     report(
         "AC2",
-        "cache_ttl_seconds",
-        600,
-        redis.ttl(next(iter(redis.scan_iter(match="mini:facets:e*:*")))),
-        "tests/test_facets_cache.py::test_cached_payload_has_a_ten_minute_ttl",
-    )
-
-    cached_key = next(iter(redis.scan_iter(match="mini:facets:e*:*")))
-    total_before_event = base["total"]
-    with Session() as session:
-        session.execute(
-            update(models.Resource)
-            .where(models.Resource.id == resource_id("R01"))
-            .values(status="unlisted")
-        )
-        session.commit()
-    event_response = client.post(
-        "/api/internal/resource-events",
-        json={"event": "resource.unpublished", "resource_id": str(resource_id("R01"))},
-    )
-    report(
-        "AC2",
-        "cached_key_exists_after_unpublish_event",
-        0,
-        redis.exists(cached_key),
-        "tests/test_facets_cache.py::test_lifecycle_event_clears_the_cache[resource.unpublished-unpublish]",
-    )
-    report(
-        "AC2",
-        "event_endpoint_status",
-        202,
-        event_response.status_code,
-        "tests/test_events.py::test_event_without_resource_id_is_accepted",
-    )
-    after_event = facets()
-    report(
-        "AC2",
-        "post_event_request_cache_state",
-        "miss",
-        after_event.headers["X-Facet-Cache"],
-        "tests/test_facets_cache.py::test_lifecycle_event_clears_the_cache[resource.unpublished-unpublish]",
-    )
-    report(
-        "AC2",
-        "post_event_total",
-        total_before_event - 1,
-        after_event.json()["total"],
-        "tests/test_facets_cache.py::test_lifecycle_event_clears_the_cache[resource.unpublished-unpublish]",
+        "second_request_body_identical",
+        True,
+        second.json() == first.json(),
+        "tests/test_facets_cache.py::test_second_request_hits_cache",
     )
 
     comparisons = [
@@ -203,7 +148,54 @@ def main() -> int:
             "tests/test_total_matches_list.py::test_total_equals_list_total",
         )
 
-    print(f"summary | failures={FAILURES} | engine=SQLite+InMemoryRedis | app_version=1.0.0")
+    cached_key = key_after_first
+    total_before_event = base["total"]
+    with env.session() as session:
+        session.execute(
+            update(models.Resource)
+            .where(models.Resource.id == resource_id("R01"))
+            .values(status="unlisted")
+        )
+        session.commit()
+    event_response = env.client.post(
+        "/api/internal/resource-events",
+        json={"event": "resource.unpublished", "resource_id": str(resource_id("R01"))},
+    )
+    report(
+        "AC2",
+        "unpublish_event_status",
+        202,
+        event_response.status_code,
+        "tests/test_events.py::test_event_without_resource_id_is_accepted",
+    )
+    report(
+        "AC2",
+        "cached_key_exists_after_unpublish_event",
+        0,
+        env.redis.exists(cached_key),
+        "tests/test_facets_cache.py::test_lifecycle_event_clears_the_cache[resource.unpublished-unpublish]",
+    )
+    after_event = facets()
+    report(
+        "AC2",
+        "post_event_request_cache_state",
+        "miss",
+        after_event.headers["X-Facet-Cache"],
+        "tests/test_facets_cache.py::test_lifecycle_event_clears_the_cache[resource.unpublished-unpublish]",
+    )
+    report(
+        "AC2",
+        "post_event_total",
+        total_before_event - 1,
+        after_event.json()["total"],
+        "tests/test_facets_cache.py::test_lifecycle_event_clears_the_cache[resource.unpublished-unpublish]",
+    )
+
+    pg_version, redis_version = server_versions(env.engine, env.redis)
+    print(
+        f"summary | failures={FAILURES} | engine=PostgreSQL {pg_version} + Redis {redis_version} "
+        f"| app_version=1.0.0"
+    )
     return 0 if FAILURES == 0 else 1
 
 

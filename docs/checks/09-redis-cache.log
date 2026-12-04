@@ -1,0 +1,19 @@
+server | postgresql=16.2 | redis=3.0.504 | os=Windows  
+step=1_first_request | status=200 | header_X-Facet-Cache=miss
+step=1_keys | count=1 | key=mini:facets:e0:a5f4f44ec884a06000cdd8e06ecea9a6ea75e130f54090d03e16d67fed597e48
+step=1_ttl_redis_py | seconds=600
+step=1_keys_redis_cli | mini:facets:e0:a5f4f44ec884a06000cdd8e06ecea9a6ea75e130f54090d03e16d67fed597e48
+step=1_ttl_redis_cli | 600
+step=1_total | facets_total=3
+step=2_second_request | header_X-Facet-Cache=hit | cache_hits_delta=1 | body_identical=True
+step=2_ttl_after_hit | 600
+step=3_event | status=202 | body={'accepted': True, 'event': 'resource.unpublished', 'invalidated_keys': 1, 'cache_epoch': 1}
+step=3_key_exists_after | 0
+step=3_keys_after | (none)
+step=3_epoch | 1
+step=3_monitor_lines | count=3
+step=3_monitor | 1796376943.884118 [0 127.0.0.1:50143] "INCRBY" "mini:facets:epoch" "1"
+step=3_monitor | 1796376943.885930 [0 127.0.0.1:50143] "DEL" "mini:facets:e0:a5f4f44ec884a06000cdd8e06ecea9a6ea75e130f54090d03e16d67fed597e48"
+step=3_monitor | 1796376943.886963 [0 127.0.0.1:50143] "GET" "mini:facets:epoch"
+step=4_after_event_request | header_X-Facet-Cache=miss | total=2
+namespace | mini:facets:e<epoch>:<sha256_of_sorted_parameters>

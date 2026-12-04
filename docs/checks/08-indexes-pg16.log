@@ -1,0 +1,77 @@
+== psql session ==
+                                                           version                                                            
+------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.2 on x86_64-pc-mingw64, compiled by gcc.exe (x86_64-posix-seh-rev2, Built by MinGW-W64 project) 12.2.0, 64-bit
+(1 row)
+
+
+== tables ==
+       tablename        
+------------------------
+ alembic_version
+ industry_tags
+ resource_industry_tags
+ resources
+ streets
+(5 rows)
+
+
+== resources ==
+                           Table "public.resources"
+    Column     |            Type             | Collation | Nullable | Default 
+---------------+-----------------------------+-----------+----------+---------
+ id            | uuid                        |           | not null | 
+ org_id        | uuid                        |           | not null | 
+ site_id       | uuid                        |           | not null | 
+ title         | character varying(200)      |           | not null | 
+ resource_type | character varying(16)       |           | not null | 
+ category_code | character varying(32)       |           | not null | 
+ street_code   | character varying(32)       |           |          | 
+ status        | character varying(16)       |           | not null | 
+ published_at  | timestamp without time zone |           |          | 
+ expires_at    | timestamp without time zone |           |          | 
+ created_at    | timestamp without time zone |           | not null | 
+ created_by    | uuid                        |           |          | 
+ updated_at    | timestamp without time zone |           | not null | 
+ deleted_at    | timestamp without time zone |           |          | 
+Indexes:
+    "resources_pkey" PRIMARY KEY, btree (id)
+    "ix_resources_category_code" btree (category_code)
+    "ix_resources_deleted_at" btree (deleted_at)
+    "ix_resources_expires_at" btree (expires_at)
+    "ix_resources_org_id" btree (org_id)
+    "ix_resources_published_at" btree (published_at)
+    "ix_resources_resource_type" btree (resource_type)
+    "ix_resources_site_id" btree (site_id)
+    "ix_resources_status" btree (status)
+    "ix_resources_street_code" btree (street_code)
+Foreign-key constraints:
+    "resources_street_code_fkey" FOREIGN KEY (street_code) REFERENCES streets(code)
+Referenced by:
+    TABLE "resource_industry_tags" CONSTRAINT "resource_industry_tags_resource_id_fkey" FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE CASCADE
+
+
+== resource_industry_tags ==
+                Table "public.resource_industry_tags"
+   Column    |         Type          | Collation | Nullable | Default 
+-------------+-----------------------+-----------+----------+---------
+ resource_id | uuid                  |           | not null | 
+ tag_code    | character varying(32) |           | not null | 
+Indexes:
+    "resource_industry_tags_pkey" PRIMARY KEY, btree (resource_id, tag_code)
+Foreign-key constraints:
+    "resource_industry_tags_resource_id_fkey" FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE CASCADE
+    "resource_industry_tags_tag_code_fkey" FOREIGN KEY (tag_code) REFERENCES industry_tags(code) ON DELETE CASCADE
+
+
+== index count by table ==
+       tablename        | count 
+------------------------+-------
+ alembic_version        |     1
+ industry_tags          |     1
+ resource_industry_tags |     1
+ resources              |    10
+ streets                |     1
+(5 rows)
+
+
